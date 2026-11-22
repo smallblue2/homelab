@@ -18,6 +18,26 @@
 		reverse_proxy vaultwarden:80
 	}
 
+	@sab host sab.nialls.world
+	handle @sab {
+		reverse_proxy sabnzbd:8080
+	}
+
+	@prowlarr host prowlarr.nialls.world
+	handle @prowlarr {
+		reverse_proxy prowlarr:9696
+	}
+
+	@sonarr host sonarr.nialls.world
+	handle @sonarr {
+		reverse_proxy sonarr:8989
+	}
+
+	@radarr host radarr.nialls.world
+	handle @radarr {
+		reverse_proxy radarr:7878
+	}
+
 	handle {
 		abort
 	}
