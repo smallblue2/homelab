@@ -1,0 +1,132 @@
+---
+- name: Bootstrap ThinkCentre Homelab (Debian 13)
+  hosts: homelab
+  become: true
+
+  vars:
+    homelab_user: niall
+
+  # --- Server Foundations ---
+  tasks:
+    - name: Update apt cache and install dependencies
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - ca-certificates
+          - curl
+          - gnupg
+          - git
+          - htop
+          - ufw
+          - acl
+        state: present
+
+    - name: Harden SSH (disable pass auth and root login)
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+        validate: "sshd -t -f %s"
+      loop:
+        - { regexp: "^#?PasswordAuthentication", line: "PasswordAuthentication no" }
+        - { regexp: "^#?PermitRootLogin", line: "PermitRootLogin no" }
+      notify: Restart SSH
+
+    # --- Docker CE (Debian 13 Trixie) ---
+    - name: Create apt keyrings dir
+      ansible.builtin.file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: "0755"
+
+    - name: Download Docker GPG Key
+      ansible.builtin.get_url:
+        url: https://download.docker.com/linux/debian/gpg
+        dest: /etc/apt/keyrings/docker.asc
+        mode: "0644"
+
+    - name: Add Docker apt repository
+      ansible.builtin.deb822_repository:
+        name: docker
+        types: deb
+        uris: https://download.docker.com/linux/debian
+        suites: trixie
+        components: stable
+        architectures: amd64
+        signed_by: /etc/apt/keyrings/docker.asc
+        state: present
+
+    - name: Install Docker Engine and Compose plugin
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        state: present
+
+    - name: Add user to docker group
+      ansible.builtin.user:
+        name: "{{ homelab_user }}"
+        groups: docker
+        append: true
+
+    # --- Tailscale ---
+    - name: Download Tailscale GPG key
+      ansible.builtin.get_url:
+        url: https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        mode: "0644"
+
+    - name: Add Tailscale apt repository
+      ansible.builtin.deb822_repository:
+        name: tailscale
+        types: deb
+        uris: https://pkgs.tailscale.com/stable/debian
+        suites: trixie
+        components: main
+        signed_by: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        state: present
+
+    - name: Install Tailscale
+      ansible.builtin.apt:
+        update_cache: true
+        name: tailscale
+        state: present
+
+    # --- Directory Structure (Appdata + TRaSH Guides /data) ---
+    - name: Create appdata and media directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ homelab_user }}"
+        group: "{{ homelab_user }}"
+        mode: "0775"
+      loop:
+        - /opt/appdata
+        - /opt/stacks
+        - /data/media/movies
+        - /data/media/tv
+        - /data/media/anime
+        - /data/torrents
+        - /data/usenet
+
+    # --- Firewall (UFW) ---
+    - name: Allow SSH and Tailscale through UFW
+      ansible.builtin.command: "ufw allow {{ item }}"
+      loop:
+        - "22/tcp"
+        - "41641/udp"
+      changed_when: false
+
+    - name: Enable UFW
+      ansible.builtin.command: "ufw --force enable"
+      changed_when: false
+
+  handlers:
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
