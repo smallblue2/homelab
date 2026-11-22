@@ -173,6 +173,13 @@
         # - "25565/tcp" # Minecraft (uncomment when deploying games stack)
       changed_when: false
 
+    - name: Allow Docker bridge to reach host-networked services
+      ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item }}"
+      loop:
+        - "8080/tcp"    # Pi-hole UI (via Caddy)
+        # - "32400/tcp" # Plex (via Caddy)
+      changed_when: false
+
     - name: Enable UFW
       ansible.builtin.command: "ufw --force enable"
       changed_when: false
