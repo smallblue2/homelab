@@ -19,6 +19,7 @@
           - htop
           - ufw
           - acl
+          - rsync
         state: present
 
     - name: Harden SSH (disable pass auth and root login)
@@ -114,11 +115,18 @@
         - /data/usenet
 
     # --- Firewall (UFW) ---
-    - name: Allow SSH and Tailscale through UFW
+    - name: Allow homelab services through UFW
       ansible.builtin.command: "ufw allow {{ item }}"
       loop:
-        - "22/tcp"
-        - "41641/udp"
+        - "22/tcp"      # SSH
+        - "53"          # Pi-hole DNS (TCP + UDP)
+        - "67/udp"      # Pi-hole DHCP
+        - "80/tcp"      # Caddy HTTP
+        - "443/tcp"     # Caddy HTTPS
+        - "443/udp"     # Caddy HTTP/3 (QUIC)
+        - "41641/udp"   # Tailscale
+        # - "32400/tcp" # Plex (uncomment when deploying media stack)
+        # - "25565/tcp" # Minecraft (uncomment when deploying games stack)
       changed_when: false
 
     - name: Enable UFW
