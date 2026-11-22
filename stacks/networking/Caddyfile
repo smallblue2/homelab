@@ -1,0 +1,24 @@
+*.nialls.world {
+	tls {
+		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	@pihole host pihole.nialls.world
+	handle @pihole {
+		reverse_proxy 192.168.0.6:8080
+	}
+
+	@plex host plex.nialls.world
+	handle @plex {
+		reverse_proxy 192.168.0.6:32400
+	}
+
+	@vault host vault.nialls.world
+	handle @vault {
+		reverse_proxy vaultwarden:80
+	}
+
+	handle {
+		abort
+	}
+}

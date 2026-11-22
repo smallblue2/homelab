@@ -1,0 +1,68 @@
+services:
+  caddy:
+    build: .
+    container_name: caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      - CF_API_TOKEN=${CF_API_TOKEN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - /opt/appdata/caddy/data:/data
+      - /opt/appdata/caddy/config:/config
+    networks:
+      - proxy
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    restart: unless-stopped
+    network_mode: host
+    cap_add:
+      - NET_ADMIN # Required for DHCP server
+    environment:
+      TZ: "Europe/Dublin"
+      FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
+      FTLCONF_webserver_port: "8080"
+      FTLCONF_dns_listeningMode: "all"
+      FTLCONF_dns_upstreams: "1.1.1.1;9.9.9.9"
+      FTLCONF_misc_dnsmasq_lines: "address=/nialls.world/192.168.0.6"
+      FTLCONF_dhcp_active: "true"
+      FTLCONF_dhcp_start: "192.168.0.10"
+      FTLCONF_dhcp_end: "192.168.0.254"
+      FTLCONF_dhcp_router: "192.168.0.1"
+    volumes:
+      - /opt/appdata/pihole/etc-pihole:/etc/pihole
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    network_mode: host # Lets the tunnel reach host SSH on localhost:22
+    command: tunnel run
+    environment:
+      - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
+
+  cloudflare-ddns:
+    image: favonia/cloudflare-ddns:latest
+    container_name: cloudflare-ddns
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop:
+      - all
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      - CLOUDFLARE_API_TOKEN=${CF_API_TOKEN}
+      - DOMAINS=nialls.world
+      - PROXIED=false
+      - IP6_PROVIDER=none # Matches your IPv4-preferred host config
+
+networks:
+  proxy:
+    name: proxy
+    driver: bridge
