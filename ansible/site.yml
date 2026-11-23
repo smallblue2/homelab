@@ -158,6 +158,33 @@
         - /data/torrents
         - /data/usenet
 
+    # --- Jellyfin ---
+    - name: Ensure Jellyfin appdata directories are owned by UID 1000
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0775"
+        recurse: true
+      loop:
+        - /opt/appdata/jellyfin/config
+        - /opt/appdata/jellyfin/cache
+
+    # --- Seerr ---
+    - name: Ensure non-root appdata directories are owned by UID 1000
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "1000"
+        group: "1000"
+        mode: "0775"
+        recurse: true
+      loop:
+        - /opt/appdata/jellyfin/config
+        - /opt/appdata/jellyfin/cache
+        - /opt/appdata/seerr
+
     # --- Firewall (UFW) ---
     - name: Allow homelab services through UFW
       ansible.builtin.command: "ufw allow {{ item }}"
@@ -169,15 +196,13 @@
         - "443/tcp"     # Caddy HTTPS
         - "443/udp"     # Caddy HTTP/3 (QUIC)
         - "41641/udp"   # Tailscale
-        # - "32400/tcp" # Plex (uncomment when deploying media stack)
         # - "25565/tcp" # Minecraft (uncomment when deploying games stack)
       changed_when: false
 
     - name: Allow Docker bridge to reach host-networked services
-      ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item }}"
+      ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item.port }} proto {{ item.proto }}"
       loop:
-        - "8080/tcp"    # Pi-hole UI (via Caddy)
-        # - "32400/tcp" # Plex (via Caddy)
+        - { port: "8080", proto: "tcp" } # Pi-hole UI (via Caddy)
       changed_when: false
 
     - name: Enable UFW
