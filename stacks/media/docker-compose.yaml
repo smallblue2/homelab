@@ -1,20 +1,38 @@
 services:
-  plex:
-    image: lscr.io/linuxserver/plex:latest
-    container_name: plex
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
     restart: unless-stopped
-    network_mode: host
+    user: 1000:1000
+    group_add:
+      - "992" # Ensure is equal to host's `getent group render`
     environment:
-      - PUID=1000
-      - PGID=1000
       - TZ=Europe/Dublin
-      - VERSION=docker
-      - PLEX_CLAIM=${PLEX_CLAIM}
+      - JELLYFIN_PublishedServerUrl=https://jellyfin.nialls.world
     volumes:
-      - /opt/appdata/plex:/config
+      - /opt/appdata/jellyfin/config:/config
+      - /opt/appdata/jellyfin/cache:/cache
       - /data/media:/data/media
+    tmpfs:
+      - /transcodes:size=4G,uid=1000,gid=1000
     devices:
-      - /dev/dri:/dev/dri # Intel Quick Sync hardware transcoding
+      - /dev/dri/renderD128:/dev/dri/renderD128 # Intel Quick Sync iGPU
+    networks:
+      - proxy
+
+  seerr:
+    image: ghcr.io/seerr-team/seerr:latest
+    container_name: seerr
+    restart: unless-stopped
+    init: true
+    user: 1000:1000
+    environment:
+      - TZ=Europe/Dublin
+      - LOG_LEVEL=info
+    volumes:
+      - /opt/appdata/seerr:/app/config
+    networks:
+      - proxy
 
   sabnzbd:
     image: lscr.io/linuxserver/sabnzbd:latest
