@@ -1,0 +1,10 @@
+.PHONY: ansible-playbook deploy-network deploy-media
+
+ansible-playbook:
+	ansible-playbook ~/homelab/ansible/site.yml -K
+
+deploy-network:
+	rsync -av ~/homelab/stacks/networking/ think:/opt/stacks/networking/
+
+deploy-media:
+	rsync -av ~/homelab/stacks/media/ think:/opt/stacks/media/
