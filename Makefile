@@ -8,3 +8,6 @@ deploy-network:
 
 deploy-media:
 	rsync -av ~/homelab/stacks/media/ think:/opt/stacks/media/
+
+deploy-observability:
+	rsync -av ~/homelab/stacks/observability/ think:/opt/stacks/observability/

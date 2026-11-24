@@ -158,20 +158,7 @@
         - /data/torrents
         - /data/usenet
 
-    # --- Jellyfin ---
-    - name: Ensure Jellyfin appdata directories are owned by UID 1000
-      ansible.builtin.file:
-        path: "{{ item }}"
-        state: directory
-        owner: "1000"
-        group: "1000"
-        mode: "0775"
-        recurse: true
-      loop:
-        - /opt/appdata/jellyfin/config
-        - /opt/appdata/jellyfin/cache
-
-    # --- Seerr ---
+    # --- Appdata directories ---
     - name: Ensure non-root appdata directories are owned by UID 1000
       ansible.builtin.file:
         path: "{{ item }}"
@@ -184,6 +171,9 @@
         - /opt/appdata/jellyfin/config
         - /opt/appdata/jellyfin/cache
         - /opt/appdata/seerr
+        - /opt/appdata/prometheus
+        - /opt/appdata/alertmanager
+        - /opt/appdata/grafana
 
     # --- Firewall (UFW) ---
     - name: Allow homelab services through UFW
@@ -203,6 +193,7 @@
       ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item.port }} proto {{ item.proto }}"
       loop:
         - { port: "8080", proto: "tcp" } # Pi-hole UI (via Caddy)
+        - { port: "9100", proto: "tcp" } # Node Exporter (scraped by Prometheus)
       changed_when: false
 
     - name: Enable UFW

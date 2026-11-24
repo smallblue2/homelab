@@ -1,0 +1,47 @@
+groups:
+  - name: thinkcentre_alerts
+    rules:
+      - alert: DiskSpaceWarning
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.20
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Disk space below 20% on ThinkCentre"
+          description: "Root filesystem (/) has less than 20% free space."
+
+      - alert: DiskSpaceSevere
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.10
+        for: 2m
+        labels:
+          severity: severe
+        annotations:
+          summary: "CRITICAL: Disk space below 10% on ThinkCentre"
+          description: "Root filesystem (/) is nearly full."
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High RAM usage on ThinkCentre"
+          description: "Memory usage has been above 90% for 5 minutes."
+
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on ThinkCentre"
+          description: "CPU usage has been above 90% for 5 minutes."
+
+      - alert: HighCPUTemp
+        expr: max(node_hwmon_temp_celsius) > 85
+        for: 2m
+        labels:
+          severity: severe
+        annotations:
+          summary: "High temperature on ThinkCentre"
+          description: "A hardware sensor has exceeded 85°C for 2+ minutes."
