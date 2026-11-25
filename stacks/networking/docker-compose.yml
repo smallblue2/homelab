@@ -24,6 +24,11 @@ services:
     cap_add:
       - NET_ADMIN # Required for DHCP server
     environment:
+      FTLCONF_dns_hosts: |
+        192.168.0.6 nialls.world
+        192.168.0.50 tizentube
+      FTLCONF_dhcp_hosts: |
+        b0:f2:f6:c8:7b:d6,192.168.0.50,Samsung
       TZ: "Europe/Dublin"
       FTLCONF_webserver_api_password: ${PIHOLE_PASSWORD}
       FTLCONF_webserver_port: "8080"
