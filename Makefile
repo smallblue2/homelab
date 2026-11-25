@@ -11,3 +11,6 @@ deploy-media:
 
 deploy-observability:
 	rsync -av ~/homelab/stacks/observability/ think:/opt/stacks/observability/
+
+deploy-homepage:
+	rsync -av ~/homelab/stacks/homepage/ think:/opt/stacks/homepage/

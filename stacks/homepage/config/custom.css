@@ -1,0 +1,53 @@
+/* Everforest Dark Medium Palette */
+:root {
+  --ef-bg0: rgba(45, 53, 59, 0.78);      /* #2d353b - card surface */
+  --ef-bg1: rgba(52, 63, 68, 0.85);      /* #343f44 - stat pills / hover */
+  --ef-border: rgba(167, 192, 128, 0.18);/* #a7c080 - subtle sage border */
+  --ef-fg: #d3c6aa;                      /* warm cream text */
+  --ef-green: #a7c080;                   /* headings & accents */
+  --ef-aqua: #83c092;                    /* hover accent */
+  --ef-muted: #9da9a0;                   /* descriptions & labels */
+}
+
+body {
+  background-color: #2d353b !important;
+  color: var(--ef-fg) !important;
+}
+
+/* Section headings (Media, Observability, Networking) */
+h2 {
+  color: var(--ef-green) !important;
+  letter-spacing: 0.03em;
+}
+
+/* Service cards */
+.service-card {
+  background-color: var(--ef-bg0) !important;
+  border: 1px solid var(--ef-border) !important;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.service-card:hover {
+  background-color: var(--ef-bg1) !important;
+  border-color: rgba(131, 192, 146, 0.45) !important;
+}
+
+/* Widget stat blocks inside cards */
+.service-block {
+  background-color: rgba(35, 42, 46, 0.65) !important;
+  color: var(--ef-fg) !important;
+}
+
+/* Service titles & descriptions */
+.service-name {
+  color: var(--ef-fg) !important;
+}
+
+.service-description {
+  color: var(--ef-muted) !important;
+}
+
+/* Top bar widgets */
+#information-widgets {
+  color: var(--ef-fg) !important;
+}

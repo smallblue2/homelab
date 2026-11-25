@@ -1,6 +1,11 @@
-*.nialls.world {
+nialls.world, *.nialls.world {
 	tls {
 		dns cloudflare {env.CF_API_TOKEN}
+	}
+
+	@homepage host nialls.world home.nialls.world
+	handle @homepage {
+		reverse_proxy homepage:3000
 	}
 
 	@pihole host pihole.nialls.world

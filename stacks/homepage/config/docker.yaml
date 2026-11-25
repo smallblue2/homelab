@@ -1,0 +1,3 @@
+thinkcentre:
+  host: dockerproxy
+  port: 2375

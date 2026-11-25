@@ -1,0 +1,26 @@
+title: ThinkCentre Homelab
+theme: dark
+color: stone
+headerStyle: clean
+cardBlur: md # Frosted glass effect over the forest background
+useEqualHeights: true
+statusStyle: dot # Clean green dot instead of text pill
+showStats: true # Shows live CPU/RAM per container (optional)
+
+background:
+  image: /images/forest_stairs.jpg
+  blur: sm # Options: sm, "", md, lg, xl
+  saturate: 80
+  brightness: 45 # Darkens the photo so Everforest text pops
+  opacity: 85
+
+layout:
+  Media:
+    style: row
+    columns: 3
+  Observability:
+    style: row
+    columns: 3
+  Networking:
+    style: row
+    columns: 2

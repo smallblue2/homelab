@@ -1,0 +1,135 @@
+- Media:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://jellyfin.nialls.world
+        description: Media streaming
+        server: thinkcentre
+        container: jellyfin
+        widget:
+          type: jellyfin
+          version: 2
+          url: http://jellyfin:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          enableBlocks: true
+          enableNowPlaying: true
+
+    - Seerr:
+        icon: jellyseerr.png
+        href: https://requests.nialls.world
+        description: Media requests
+        server: thinkcentre
+        container: seerr
+        widget:
+          type: jellyseerr
+          url: http://seerr:5055
+          key: "{{HOMEPAGE_VAR_SEERR_KEY}}"
+
+    - Sonarr:
+        icon: sonarr.png
+        href: https://sonarr.nialls.world
+        description: TV automation
+        server: thinkcentre
+        container: sonarr
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+
+    - Radarr:
+        icon: radarr.png
+        href: https://radarr.nialls.world
+        description: Movie automation
+        server: thinkcentre
+        container: radarr
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+
+    - Prowlarr:
+        icon: prowlarr.png
+        href: https://prowlarr.nialls.world
+        description: Indexer manager
+        server: thinkcentre
+        container: prowlarr
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+
+    - SABnzbd:
+        icon: sabnzbd.png
+        href: https://sab.nialls.world
+        description: Usenet downloader
+        server: thinkcentre
+        container: sabnzbd
+        widget:
+          type: sabnzbd
+          url: http://sabnzbd:8080
+          key: "{{HOMEPAGE_VAR_SABNZBD_KEY}}"
+
+- Observability:
+    - Grafana:
+        icon: grafana.png
+        href: https://grafana.nialls.world
+        description: Metrics & dashboards
+        server: thinkcentre
+        container: grafana
+        widget:
+          type: grafana
+          version: 2
+          url: http://grafana:3000
+          username: "{{HOMEPAGE_VAR_GRAFANA_USER}}"
+          password: "{{HOMEPAGE_VAR_GRAFANA_PASS}}"
+
+    - Prometheus:
+        icon: prometheus.png
+        href: https://grafana.nialls.world
+        description: Time-series database
+        server: thinkcentre
+        container: prometheus
+        widget:
+          type: prometheus
+          url: http://prometheus:9090 # Shows targets up / down / total
+
+    - Alertmanager:
+        icon: alertmanager.png
+        href: https://grafana.nialls.world
+        description: Discord alert routing
+        server: thinkcentre
+        container: alertmanager
+        widget:
+          type: prometheusmetric
+          url: http://prometheus:9090
+          metrics:
+            - label: Active Alerts
+              query: sum(ALERTS{alertstate="firing"}) or vector(0)
+            - label: CPU Temp
+              query: max(node_hwmon_temp_celsius)
+              format:
+                type: number
+                suffix: "°C"
+
+- Networking:
+    - Pi-hole:
+        icon: pi-hole.png
+        href: https://pihole.nialls.world/admin
+        description: DNS & DHCP
+        server: thinkcentre
+        container: pihole
+        widget:
+          type: pihole
+          version: 6 # Required for Pi-hole v6
+          url: http://192.168.0.6:8080 # Pi-hole is host-networked on port 8080
+          key: "{{HOMEPAGE_VAR_PIHOLE_KEY}}"
+
+    - Caddy:
+        icon: caddy.png
+        href: https://home.nialls.world
+        description: Reverse proxy
+        server: thinkcentre
+        container: caddy
+        # Optional: see note below before enabling
+        # widget:
+        #   type: caddy
+        #   url: http://caddy:2019

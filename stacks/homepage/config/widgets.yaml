@@ -1,0 +1,12 @@
+- resources:
+    cpu: true
+    memory: true
+    disk: /
+    label: ThinkCentre
+- datetime:
+    text_size: xl
+    format:
+      timeZone: Europe/Dublin
+      dateStyle: short
+      timeStyle: short
+      hour12: false
