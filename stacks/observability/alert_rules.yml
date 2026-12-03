@@ -1,6 +1,53 @@
 groups:
   - name: thinkcentre_alerts
     rules:
+      # --- 12TB Media Drive ---
+      - alert: MediaDriveUnmounted
+        expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/media12tb"})
+        for: 1m
+        labels:
+          severity: severe
+        annotations:
+          summary: "CRITICAL: 12TB media drive is unmounted"
+          description: "/mnt/media12tb is missing from node_exporter. USB drive may have disconnected."
+
+      - alert: MediaDiskSpaceWarning
+        expr: (node_filesystem_avail_bytes{mountpoint="/mnt/media12tb"} / node_filesystem_size_bytes{mountpoint="/mnt/media12tb"}) < 0.10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "12TB media drive below 10% free space"
+          description: "/mnt/media12tb has less than 10% (~1.1 TB) free space remaining."
+
+      - alert: MediaDiskSpaceSevere
+        expr: (node_filesystem_avail_bytes{mountpoint="/mnt/media12tb"} / node_filesystem_size_bytes{mountpoint="/mnt/media12tb"}) < 0.05
+        for: 2m
+        labels:
+          severity: severe
+        annotations:
+          summary: "CRITICAL: 12TB media drive below 5% free space"
+          description: "/mnt/media12tb has less than 5% (~550 GB) free space remaining."
+
+      # --- Primary System ---
+      - alert: FilesystemReadOnly
+        expr: node_filesystem_readonly{mountpoint=~"/|/mnt/media12tb"} == 1
+        for: 1m
+        labels:
+          severity: severe
+        annotations:
+          summary: "CRITICAL: Filesystem {{ $labels.mountpoint }} is read-only"
+          description: "{{ $labels.mountpoint }} remounted read-only—likely due to disk I/O errors."
+
+      - alert: SystemdUnitFailed
+        expr: node_systemd_unit_state{state="failed"} == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Systemd unit failed: {{ $labels.name }}"
+          description: "The systemd service or mount {{ $labels.name }} is in a failed state on ThinkCentre."
+
       - alert: DiskSpaceWarning
         expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.20
         for: 5m

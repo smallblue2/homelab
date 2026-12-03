@@ -12,7 +12,7 @@ services:
     volumes:
       - /opt/appdata/jellyfin/config:/config
       - /opt/appdata/jellyfin/cache:/cache
-      - /data/media:/data/media
+      - /mnt/media12tb/media:/data/media
     tmpfs:
       - /transcodes:size=4G,uid=1000,gid=1000
     devices:
@@ -44,7 +44,7 @@ services:
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/sabnzbd:/config
-      - /data/usenet:/data/usenet
+      - /mnt/media12tb/usenet:/data/usenet
     networks:
       - proxy
 
@@ -71,7 +71,7 @@ services:
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/sonarr:/config
-      - /data:/data
+      - /mnt/media12tb:/data
     networks:
       - proxy
 
@@ -85,7 +85,7 @@ services:
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/radarr:/config
-      - /data:/data
+      - /mnt/media12tb:/data
     networks:
       - proxy
 

@@ -55,6 +55,16 @@
         regexp: "^#?precedence ::ffff:0:0/96"
         line: "precedence ::ffff:0:0/96  100"
 
+    # --- Manage Media Mount
+    - name: Mount 12TB external media drive
+      ansible.posix.mount:
+        path: /mnt/media12tb
+        src: UUID=512d270b-a318-413e-8c4b-297fe6acb30d
+        fstype: ext4
+        opts: defaults,nofail
+        passno: "2"
+        state: mounted
+
     # --- Docker CE (Debian 13 Trixie) ---
     - name: Create apt keyrings dir
       ansible.builtin.file:
@@ -152,11 +162,11 @@
       loop:
         - /opt/appdata
         - /opt/stacks
-        - /data/media/movies
-        - /data/media/tv
-        - /data/media/anime
-        - /data/torrents
-        - /data/usenet
+        - /mnt/media12tb/media/movies
+        - /mnt/media12tb/media/tv
+        - /mnt/media12tb/media/anime
+        - /mnt/media12tb/torrents
+        - /mnt/media12tb/usenet
 
     # --- Appdata directories ---
     - name: Ensure non-root appdata directories are owned by UID 1000
