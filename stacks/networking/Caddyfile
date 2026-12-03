@@ -53,6 +53,13 @@ nialls.world, *.nialls.world {
 		reverse_proxy radarr:7878
 	}
 
+	@dispatcharr host dispatcharr.nialls.world
+	handle @dispatcharr {
+		reverse_proxy dispatcharr:9191 {
+			flush_interval -1
+		}
+	}
+
 	handle {
 		abort
 	}

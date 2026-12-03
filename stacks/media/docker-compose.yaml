@@ -89,6 +89,21 @@ services:
     networks:
       - proxy
 
+  dispatcharr:
+    image: ghcr.io/dispatcharr/dispatcharr:latest
+    container_name: dispatcharr
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Dublin
+      - DISPATCHARR_ENV=aio
+      - DISPATCHARR_LOG_LEVEL=info
+    volumes:
+      - /opt/appdata/dispatcharr:/data
+    devices:
+      - /dev/dri/renderD128:/dev/dri/renderD128
+    networks:
+      - proxy
+
 networks:
   proxy:
     external: true
