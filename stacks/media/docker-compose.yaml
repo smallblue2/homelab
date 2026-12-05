@@ -13,8 +13,7 @@ services:
       - /opt/appdata/jellyfin/config:/config
       - /opt/appdata/jellyfin/cache:/cache
       - /mnt/media12tb/media:/data/media
-    tmpfs:
-      - /transcodes:size=4G,uid=1000,gid=1000
+      - /mnt/jellyfin-transcodes:/transcodes
     devices:
       - /dev/dri/renderD128:/dev/dri/renderD128 # Intel Quick Sync iGPU
     networks:

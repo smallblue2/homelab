@@ -65,6 +65,16 @@
         passno: "2"
         state: mounted
 
+    # --- Transcodes tmpfs Mount ---
+    - name: Mount Jellyfin transcodes tmpfs
+      ansible.posix.mount:
+        path: /mnt/jellyfin-transcodes
+        src: tmpfs
+        fstype: tmpfs
+        opts: defaults,noatime,size=8G,uid=1000,gid=1000,mode=0755
+        state: mounted
+      become: true
+
     # --- Docker CE (Debian 13 Trixie) ---
     - name: Create apt keyrings dir
       ansible.builtin.file:
