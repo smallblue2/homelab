@@ -3,6 +3,11 @@ nialls.world, *.nialls.world {
 		dns cloudflare {env.CF_API_TOKEN}
 	}
 
+	@music host music.nialls.world
+	handle @music {
+		reverse_proxy 192.168.0.6:8095
+	}
+
 	@homepage host nialls.world home.nialls.world
 	handle @homepage {
 		reverse_proxy homepage:3000

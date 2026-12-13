@@ -103,6 +103,29 @@ services:
     networks:
       - proxy
 
+  music-assistant:
+    image: ghcr.io/music-assistant/server:latest
+    container_name: music-assistant
+    restart: unless-stopped
+    network_mode: host # Required for mDNS and Spotify Connect discovery
+    environment:
+      - TZ=Europe/Dublin
+    volumes:
+      - /opt/appdata/music-assistant:/data
+
+  ma-local-audio:
+    image: ghcr.io/music-assistant/local-audio-addon:latest
+    container_name: ma-local-audio
+    restart: unless-stopped
+    network_mode: host
+    devices:
+      - /dev/snd:/dev/snd
+    environment:
+      - TZ=Europe/Dublin
+      - SENDSPIN_NAME=Living Room Speakers
+      - SENDSPIN_OUTPUT=plughw:0,0
+      - SENDSPIN_ALLOW_UNPAIRED=true
+
 networks:
   proxy:
     external: true

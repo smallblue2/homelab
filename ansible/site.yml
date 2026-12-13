@@ -20,6 +20,7 @@
           - ufw
           - acl
           - rsync
+          - alsa-utils
         state: present
 
     - name: Harden SSH (disable pass auth and root login)
@@ -177,6 +178,7 @@
         - /mnt/media12tb/media/anime
         - /mnt/media12tb/torrents
         - /mnt/media12tb/usenet
+        - /opt/appdata/music-assistant
 
     # --- Appdata directories ---
     - name: Ensure non-root appdata directories are owned by UID 1000
@@ -194,6 +196,7 @@
         - /opt/appdata/prometheus
         - /opt/appdata/alertmanager
         - /opt/appdata/grafana
+        - /opt/appdata/music-assistant
 
     # --- Firewall (UFW) ---
     - name: Allow homelab services through UFW
@@ -209,10 +212,19 @@
         # - "25565/tcp" # Minecraft (uncomment when deploying games stack)
       changed_when: false
 
+    - name: Allow Music Assistant from LAN
+      ansible.builtin.command: "ufw allow from 192.168.0.0/24 to any port {{ item.port }} proto {{ item.proto }}"
+      loop:
+        - { port: "8095", proto: "tcp" } # Music Assistant Web UI
+        - { port: "8097", proto: "tcp" } # Music Assistant audio stream server
+        - { port: "5353", proto: "udp" } # mDNS / Spotify Connect discovery
+      changed_when: false
+
     - name: Allow Docker bridge to reach host-networked services
       ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item.port }} proto {{ item.proto }}"
       loop:
         - { port: "8080", proto: "tcp" } # Pi-hole UI (via Caddy)
+        - { port: "8095", proto: "tcp" } # Music Assistant UI (via Caddy)
         - { port: "9100", proto: "tcp" } # Node Exporter (scraped by Prometheus)
       changed_when: false
 
