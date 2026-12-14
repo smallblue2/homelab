@@ -51,7 +51,8 @@ services:
       - TZ=Europe/Dublin
     command:
       - "--docker_only=true"
-      - "--housekeeping_interval=30s"
+      - "--housekeeping_interval=10s"
+      - "--max_housekeeping_interval=15s"
       - "--disable_metrics=advtcp,cpu_topology,cpuset,hugetlb,memory_numa,process,referenced_memory,resctrl,sched,tcp,udp"
     devices:
       - /dev/kmsg:/dev/kmsg
