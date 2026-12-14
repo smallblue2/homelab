@@ -8,6 +8,7 @@ services:
       - "443:443"
       - "443:443/udp"
     environment:
+      - TZ=Europe/Dublin
       - CF_API_TOKEN=${CF_API_TOKEN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
@@ -49,6 +50,7 @@ services:
     network_mode: host # Lets the tunnel reach host SSH on localhost:22
     command: tunnel run
     environment:
+      - TZ=Europe/Dublin
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
 
 networks:

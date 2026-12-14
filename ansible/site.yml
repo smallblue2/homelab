@@ -10,6 +10,10 @@
 
   # --- Server Foundations ---
   tasks:
+    - name: Set host timezone to Europe/Dublin
+      community.general.timezone:
+        name: Europe/Dublin
+
     - name: Update apt cache and install dependencies
       ansible.builtin.apt:
         update_cache: true

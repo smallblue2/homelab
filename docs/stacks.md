@@ -64,8 +64,8 @@ Files: [`docker-compose.yml`](../stacks/observability/docker-compose.yml), [`pro
 | Container | Image | Role & Key Details |
 | --- | --- | --- |
 | `node-exporter` | `prom/node-exporter:latest` | Host-networked (`pid: host`, `/:/rootfs:ro,rslave`) metrics exporter with `--collector.systemd` and `--collector.processes`. Sees `/mnt/media12tb` and `/mnt/jellyfin-transcodes`. |
-| `cadvisor` | `gcr.io/cadvisor/cadvisor:latest` | Privileged container metrics collector (CPU, RAM, I/O per Docker container). |
-| `prometheus` | `prom/prometheus:latest` | Scrapes itself, `node-exporter` (`host.docker.internal:9100`), and `cadvisor` (`cadvisor:8080`) every `15s`. 30-day TSDB retention, lifecycle API enabled (`--web.enable-lifecycle`). |
+| `cadvisor` | `ghcr.io/google/cadvisor:latest` | Privileged container metrics collector (Docker-only, 30s housekeeping, high-cardinality metrics disabled). |
+| `prometheus` | `prom/prometheus:latest` | Scrapes itself, `node-exporter` (`host.docker.internal:9100`), and `cadvisor` (`cadvisor:8080`) every `15s`. 30-day / 5 GB TSDB retention, lifecycle API enabled (`--web.enable-lifecycle`). |
 | `alertmanager` | `prom/alertmanager:latest` | Routes firing/resolved alerts to two Discord webhooks (`discord-warn` and `discord-severe`). Configured via gitignored `alertmanager.yml`. |
 | `grafana` | `grafana/grafana:latest` | Visualisation UI at `grafana.nialls.world` with Prometheus auto-provisioned as the default datasource. Includes the custom **Media Stats** dashboard (see [Engineering Notes](engineering-notes.md#2-grafana-media-stats-dashboard)). |
 

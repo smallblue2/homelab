@@ -40,6 +40,7 @@ services:
     environment:
       - PUID=1000
       - PGID=1000
+      - UMASK=002
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/sabnzbd:/config
@@ -54,6 +55,7 @@ services:
     environment:
       - PUID=1000
       - PGID=1000
+      - UMASK=002
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/prowlarr:/config
@@ -67,6 +69,7 @@ services:
     environment:
       - PUID=1000
       - PGID=1000
+      - UMASK=002
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/sonarr:/config
@@ -81,6 +84,7 @@ services:
     environment:
       - PUID=1000
       - PGID=1000
+      - UMASK=002
       - TZ=Europe/Dublin
     volumes:
       - /opt/appdata/radarr:/config
