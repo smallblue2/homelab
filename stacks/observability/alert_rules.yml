@@ -1,9 +1,19 @@
 groups:
   - name: thinkcentre_alerts
     rules:
+      # --- Scrape Health ---
+      - alert: TargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: severe
+        annotations:
+          summary: "CRITICAL: Prometheus scrape target down ({{ $labels.job }})"
+          description: "Target {{ $labels.job }} ({{ $labels.instance }}) has been unreachable for 2+ minutes."
+
       # --- 12TB Media Drive ---
       - alert: MediaDriveUnmounted
-        expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/media12tb"})
+        expr: absent(node_filesystem_size_bytes{mountpoint="/mnt/media12tb"}) and on() up{job="node-exporter"} == 1
         for: 1m
         labels:
           severity: severe
@@ -16,22 +26,24 @@ groups:
         for: 5m
         labels:
           severity: warning
+          alert_group: media_disk
         annotations:
           summary: "12TB media drive below 10% free space"
-          description: "/mnt/media12tb has less than 10% (~1.1 TB) free space remaining."
+          description: "/mnt/media12tb has {{ $value | humanizePercentage }} free space remaining."
 
       - alert: MediaDiskSpaceSevere
         expr: (node_filesystem_avail_bytes{mountpoint="/mnt/media12tb"} / node_filesystem_size_bytes{mountpoint="/mnt/media12tb"}) < 0.05
         for: 2m
         labels:
           severity: severe
+          alert_group: media_disk
         annotations:
           summary: "CRITICAL: 12TB media drive below 5% free space"
-          description: "/mnt/media12tb has less than 5% (~550 GB) free space remaining."
+          description: "/mnt/media12tb has only {{ $value | humanizePercentage }} free space remaining."
 
       # --- Primary System ---
       - alert: FilesystemReadOnly
-        expr: node_filesystem_readonly{mountpoint=~"/|/mnt/media12tb"} == 1
+        expr: node_filesystem_readonly{mountpoint=~"/|/mnt/media12tb",fstype!="rootfs"} == 1
         for: 1m
         labels:
           severity: severe
@@ -49,22 +61,24 @@ groups:
           description: "The systemd service or mount {{ $labels.name }} is in a failed state on ThinkCentre."
 
       - alert: DiskSpaceWarning
-        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.20
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) < 0.20
         for: 5m
         labels:
           severity: warning
+          alert_group: root_disk
         annotations:
           summary: "Disk space below 20% on ThinkCentre"
-          description: "Root filesystem (/) has less than 20% free space."
+          description: "Root filesystem (/) has {{ $value | humanizePercentage }} free space remaining."
 
       - alert: DiskSpaceSevere
-        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.10
+        expr: (node_filesystem_avail_bytes{mountpoint="/",fstype!="rootfs"} / node_filesystem_size_bytes{mountpoint="/",fstype!="rootfs"}) < 0.10
         for: 2m
         labels:
           severity: severe
+          alert_group: root_disk
         annotations:
           summary: "CRITICAL: Disk space below 10% on ThinkCentre"
-          description: "Root filesystem (/) is nearly full."
+          description: "Root filesystem (/) has only {{ $value | humanizePercentage }} free space remaining."
 
       - alert: HighMemoryUsage
         expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 0.90
@@ -73,22 +87,22 @@ groups:
           severity: warning
         annotations:
           summary: "High RAM usage on ThinkCentre"
-          description: "Memory usage has been above 90% for 5 minutes."
+          description: "Memory usage has been at {{ $value | humanizePercentage }} for 5 minutes."
 
       - alert: HighCPUUsage
-        expr: 100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
         for: 5m
         labels:
           severity: warning
         annotations:
           summary: "High CPU usage on ThinkCentre"
-          description: "CPU usage has been above 90% for 5 minutes."
+          description: "5-minute average CPU usage has been at {{ $value | printf \"%.1f\" }}% for 5 minutes."
 
       - alert: HighCPUTemp
-        expr: max(node_hwmon_temp_celsius) > 85
+        expr: max by (chip, sensor) (node_hwmon_temp_celsius) > 85
         for: 2m
         labels:
           severity: severe
         annotations:
-          summary: "High temperature on ThinkCentre"
-          description: "A hardware sensor has exceeded 85°C for 2+ minutes."
+          summary: "High temperature on ThinkCentre ({{ $labels.chip }}/{{ $labels.sensor }})"
+          description: "Sensor {{ $labels.chip }}/{{ $labels.sensor }} has been at {{ $value | printf \"%.1f\" }}°C for 2+ minutes."

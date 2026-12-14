@@ -1,6 +1,6 @@
 # Docker Stacks & Configuration Guide
 
-All services are split into four Compose stacks under [`stacks/`](../stacks/). Deploy `networking` first because it creates the shared `proxy` Docker bridge network that the other three stacks attach to (`external: true`).
+All services are split into four Compose stacks under [`stacks/`](../stacks/). Deploy `networking` first (creates `proxy`) and `observability` before `homepage` (creates `monitoring`).
 
 ---
 
@@ -77,15 +77,16 @@ Alerts are routed by severity:
 
 | Alert | Severity | Trigger Condition | For |
 | --- | --- | --- | --- |
-| `MediaDriveUnmounted` | `severe` | `/mnt/media12tb` absent from `node_exporter` (USB disconnect) | `1m` |
-| `MediaDiskSpaceWarning` | `warning` | `/mnt/media12tb` `< 10%` free (~1.1 TB) | `5m` |
+| `TargetDown` | `severe` | Any Prometheus scrape target unreachable (`up == 0`) | `2m` |
+| `MediaDriveUnmounted` | `severe` | `/mnt/media12tb` absent while `node-exporter` is up (USB disconnect) | `1m` |
+| `MediaDiskSpaceWarning` | `warning` | `/mnt/media12tb` `< 10%` free (~1.1 TB; inhibited by severe) | `5m` |
 | `MediaDiskSpaceSevere` | `severe` | `/mnt/media12tb` `< 5%` free (~550 GB) | `2m` |
 | `FilesystemReadOnly` | `severe` | `/` or `/mnt/media12tb` remounted read-only | `1m` |
-| `SystemdUnitFailed` | `warning` | Any host systemd service or mount in `failed` state | `2m` |
-| `DiskSpaceWarning` | `warning` | Root filesystem `/` `< 20%` free | `5m` |
+| `SystemdUnitFailed` | `warning` | Any host systemd service or mount in `failed` state (including `homelab-backup.service`) | `2m` |
+| `DiskSpaceWarning` | `warning` | Root filesystem `/` `< 20%` free (inhibited by severe) | `5m` |
 | `DiskSpaceSevere` | `severe` | Root filesystem `/` `< 10%` free | `2m` |
 | `HighMemoryUsage` | `warning` | Host RAM utilisation `> 90%` | `5m` |
-| `HighCPUUsage` | `warning` | 5m average CPU usage `> 90%` | `5m` |
+| `HighCPUUsage` | `warning` | 5m average CPU usage `> 90%` (`rate`) | `5m` |
 | `HighCPUTemp` | `severe` | Any `node_hwmon_temp_celsius` sensor `> 85°C` | `2m` |
 
 ---
@@ -130,27 +131,4 @@ HOMEPAGE_VAR_PIHOLE_KEY=<Pi-hole v6 password/API key>
 ```
 
 ### `stacks/observability/alertmanager.yml`
-```yaml
-route:
-  receiver: "discord-warn"
-  group_by: ["alertname", "job"]
-  group_wait: 30s
-  group_interval: 5m
-  repeat_interval: 4h
-  routes:
-    - matchers:
-        - severity = "severe"
-      receiver: "discord-severe"
-      group_wait: 10s
-      repeat_interval: 1h
-
-receivers:
-  - name: "discord-warn"
-    discord_configs:
-      - webhook_url: "<Discord webhook URL for warnings>"
-        send_resolved: true
-  - name: "discord-severe"
-    discord_configs:
-      - webhook_url: "<Discord webhook URL for severe alerts>"
-        send_resolved: true
-```
+Copy [`stacks/observability/alertmanager.yml.example`](../stacks/observability/alertmanager.yml.example) to `stacks/observability/alertmanager.yml` and fill in your two Discord webhook URLs (includes `inhibit_rules` so `severe` disk alerts suppress `warning` alerts in the same `alert_group`).

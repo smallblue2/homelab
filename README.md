@@ -122,7 +122,8 @@ All web services sit behind **Caddy** with automatic wildcard TLS (`nialls.world
 ├── ansible/
 │   ├── ansible.cfg               # Ansible defaults (inventory, remote_user)
 │   ├── inventory.ini             # ThinkCentre host definition (192.168.0.6)
-│   └── site.yml                  # Full Debian 13 host provisioning playbook
+│   ├── site.yml                  # Full Debian 13 host provisioning playbook
+│   └── files/homelab-backup.sh   # Daily SQLite-safe backup script to 12 TB drive
 ├── stacks/
 │   ├── networking/               # Caddy (custom xcaddy build), Pi-hole, cloudflared
 │   ├── media/                    # Jellyfin, Seerr, *arr suite, Dispatcharr, Music Assistant

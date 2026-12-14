@@ -35,7 +35,7 @@ services:
       - ./alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - /opt/appdata/prometheus:/prometheus
     networks:
-      - proxy
+      - monitoring
 
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest
@@ -51,7 +51,7 @@ services:
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
     networks:
-      - proxy
+      - monitoring
 
   alertmanager:
     image: prom/alertmanager:latest
@@ -65,7 +65,7 @@ services:
       - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - /opt/appdata/alertmanager:/alertmanager
     networks:
-      - proxy
+      - monitoring
 
   grafana:
     image: grafana/grafana:latest
@@ -80,7 +80,11 @@ services:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
     networks:
       - proxy
+      - monitoring
 
 networks:
   proxy:
     external: true
+  monitoring:
+    name: monitoring
+    driver: bridge

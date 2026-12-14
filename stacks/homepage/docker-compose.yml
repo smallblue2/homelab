@@ -27,10 +27,13 @@ services:
         - ./images:/app/public/images:ro
       networks:
         - proxy
+        - monitoring
         - socket-proxy
 
 networks:
   proxy:
+    external: true
+  monitoring:
     external: true
   socket-proxy:
     internal: true

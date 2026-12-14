@@ -23,8 +23,8 @@ This document covers how the ThinkCentre Tiny host is provisioned, how storage i
 The server is bootstrapped idempotently via [`ansible/site.yml`](../ansible/site.yml) targeting `thinkcentre` (`192.168.0.6`) as user `niall` (configured in [`ansible/inventory.ini`](../ansible/inventory.ini) and [`ansible/ansible.cfg`](../ansible/ansible.cfg)).
 
 What the playbook manages:
-1. **Base packages**: `ca-certificates`, `curl`, `gnupg`, `git`, `htop`, `ufw`, `acl`, `rsync`, and `alsa-utils` (for direct ALSA audio without PulseAudio/PipeWire).
-2. **SSH hardening**: Disables `PasswordAuthentication` and `PermitRootLogin`, validated with `sshd -t` before restarting `ssh`.
+1. **Base packages & automatic security patches**: `ca-certificates`, `curl`, `gnupg`, `git`, `htop`, `ufw`, `acl`, `rsync`, `alsa-utils`, `sqlite3`, and `unattended-upgrades` (security updates only, automatic reboot disabled).
+2. **SSH hardening**: Drops `/etc/ssh/sshd_config.d/00-hardening.conf` disabling `PasswordAuthentication`, `KbdInteractiveAuthentication`, and `PermitRootLogin`, enforcing `PubkeyAuthentication yes` and `AllowUsers niall`, validated with `sshd -t` before restarting `ssh`.
 3. **Resilient host DNS & IPv4 preference**:
    - Adds `nohook resolv.conf` to `/etc/dhcpcd.conf` so DHCP never overwrites host DNS.
    - Pins `/etc/resolv.conf` directly to public resolvers (`1.1.1.1`, `9.9.9.9`). This prevents a classic homelab chicken-and-egg problem: if the Pi-hole container stops or restarts, the ThinkCentre host itself can still resolve DNS to pull images or packages.
@@ -37,6 +37,7 @@ What the playbook manages:
    ```
 7. **Directory & ownership layout**: Creates `/opt/appdata`, `/opt/stacks`, and the `/mnt/media12tb` hierarchy, ensures non-root container data directories exist as `1000:1000` (`0750`), and enforces `0600` on deployed stack secret files (`.env`, `alertmanager.yml`).
 8. **Firewall (UFW)**: Declaratively configures UFW via `community.general.ufw` (deny incoming by default, scoped to LAN `eno1`/`192.168.0.0/24`, `tailscale0`, and Docker bridge `172.16.0.0/12`).
+9. **Daily local backups**: Installs [`ansible/files/homelab-backup.sh`](../ansible/files/homelab-backup.sh) and `homelab-backup.timer` (daily at `04:00`) to archive `/opt/stacks` and `/opt/appdata` (using `sqlite3 .backup` for live DBs, excluding caches/TSDB) to `/mnt/media12tb/backups` with 14-day retention. Failures surface via `SystemdUnitFailed`.
 
 ---
 
@@ -89,7 +90,8 @@ Caddy is built via a custom [`stacks/networking/Dockerfile`](../stacks/networkin
 
 ### 3. Docker Networks & Host-Networked Exceptions
 
-- **`proxy` (external bridge)**: Created by `stacks/networking` and joined as `external: true` by `media`, `observability`, and `homepage`. Containers talk over Docker's internal DNS by service name (e.g., `jellyfin:8096`, `grafana:3000`, `prometheus:9090`) with **no host ports published** except Caddy's `80`/`443`.
+- **`proxy` (external bridge)**: Created by `stacks/networking` and joined as `external: true` by `media`, `grafana` (in `observability`), and `homepage`. Containers talk over Docker's internal DNS by service name (e.g., `jellyfin:8096`, `grafana:3000`) with **no host ports published** except Caddy's `80`/`443`.
+- **`monitoring` (external bridge)**: Created by `stacks/observability` to isolate `prometheus`, `cadvisor`, `alertmanager`, and `grafana` from media/download containers on `proxy`. Joined as `external: true` by `homepage` for its Prometheus/Alertmanager dashboard widgets.
 - **`socket-proxy` (internal bridge)**: Private network inside `stacks/homepage` isolating `homepage` from the raw Docker socket via a read-only `docker-socket-proxy`.
 - **`network_mode: host` containers** (only used where protocol or host visibility requires it):
   - `pihole` — Needs raw LAN access for DHCP broadcasts and port 53; web UI on `8080` is proxied by Caddy via `192.168.0.6:8080`.
