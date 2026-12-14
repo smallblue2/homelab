@@ -51,22 +51,6 @@ services:
     environment:
       - TUNNEL_TOKEN=${CLOUDFLARE_TUNNEL_TOKEN}
 
-  cloudflare-ddns:
-    image: favonia/cloudflare-ddns:latest
-    container_name: cloudflare-ddns
-    restart: unless-stopped
-    network_mode: host
-    read_only: true
-    cap_drop:
-      - all
-    security_opt:
-      - no-new-privileges:true
-    environment:
-      - CLOUDFLARE_API_TOKEN=${CF_API_TOKEN}
-      - DOMAINS=nialls.world
-      - PROXIED=false
-      - IP6_PROVIDER=none # Matches your IPv4-preferred host config
-
 networks:
   proxy:
     name: proxy

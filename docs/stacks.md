@@ -13,7 +13,6 @@ Files: [`docker-compose.yml`](../stacks/networking/docker-compose.yml), [`Docker
 | `caddy` | Custom build (`xcaddy` + `caddy-dns/cloudflare`) | `proxy` (ports `80`, `443/tcp+udp`) | Wildcard TLS (`nialls.world`, `*.nialls.world`) via Cloudflare DNS-01 and reverse proxy to all web services. Persists certs in `/opt/appdata/caddy/`. |
 | `pihole` | `pihole/pihole:latest` | `host` (`NET_ADMIN`) | DNS (upstreams `1.1.1.1;9.9.9.9`), wildcard `address=/nialls.world/192.168.0.6`, DHCP (`192.168.0.10–254`), static lease for Samsung TV (`192.168.0.50` / `tizentube`), web UI on `:8080`. |
 | `cloudflared` | `cloudflare/cloudflared:latest` | `host` | Runs Cloudflare Tunnel (`tunnel run`), with host-network reachability (including `localhost:22` for SSH). |
-| `cloudflare-ddns` | `favonia/cloudflare-ddns:latest` | `host` | Updates IPv4 DNS A record for `nialls.world` (`PROXIED=false`, `IP6_PROVIDER=none`). Hardened (`read_only`, `cap_drop: all`, `no-new-privileges`). |
 
 ---
 

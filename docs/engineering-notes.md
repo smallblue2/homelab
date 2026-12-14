@@ -70,8 +70,8 @@ An initial standalone `librespot` container failed with Spotify's `error audio k
    - Appears natively in the Spotify mobile/desktop app's Connect picker with full playback and queue control.
 4. **Firewall Rules (UFW)**:
    - Docker bridge (`172.16.0.0/12`) → `8095/tcp` so Caddy can proxy `music.nialls.world`.
-   - LAN (`192.168.0.0/24`) → `5353/udp` (mDNS discovery), `8095/tcp` (UI), `8097/tcp` (Music Assistant audio stream server).
-   - **Note:** Spotify Soloist also binds dynamic TCP ports on the LAN (`192.168.0.0/24`) during Connect sessions; if you ever re-bootstrap UFW from scratch and Spotify Connect discovery works but playback fails to connect, verify LAN access for Soloist's TCP ports.
+   - LAN (`192.168.0.0/24`) → `5353/udp` (mDNS discovery), `8095/tcp` (UI), `8097/tcp` (Music Assistant audio stream server), `8927:8928/tcp` (Sendspin), and `32768:60999/tcp` (Spotify Soloist dynamic ephemeral TCP ports).
+   - Tailscale (`tailscale0`) → `8095/tcp` and `8097/tcp`.
 
 ---
 

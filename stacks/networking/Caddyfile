@@ -3,63 +3,80 @@ nialls.world, *.nialls.world {
 		dns cloudflare {env.CF_API_TOKEN}
 	}
 
+	# Block direct public IPs; allows LAN (192.168.0.0/24), Docker bridge (172.16.0.0/12),
+	# loopback, and Tailscale (100.64.0.0/10 + fd00::/8). Remove `abort @not_lan` from a
+	# specific handler only if you intentionally expose that service publicly.
+	@not_lan not remote_ip private_ranges 100.64.0.0/10
+
 	@music host music.nialls.world
 	handle @music {
+		abort @not_lan
 		reverse_proxy 192.168.0.6:8095
 	}
 
 	@homepage host nialls.world home.nialls.world
 	handle @homepage {
+		abort @not_lan
 		reverse_proxy homepage:3000
 	}
 
 	@pihole host pihole.nialls.world
 	handle @pihole {
+		abort @not_lan
 		reverse_proxy 192.168.0.6:8080
 	}
 
 	@grafana host grafana.nialls.world
 	handle @grafana {
+		abort @not_lan
 		reverse_proxy grafana:3000
 	}
 
 	@jellyfin host jellyfin.nialls.world
 	handle @jellyfin {
+		abort @not_lan
 		reverse_proxy jellyfin:8096
 	}
 
 	@seerr host requests.nialls.world
 	handle @seerr {
+		abort @not_lan
 		reverse_proxy seerr:5055
 	}
 
 	@vault host vault.nialls.world
 	handle @vault {
+		abort @not_lan
 		reverse_proxy vaultwarden:80
 	}
 
 	@sab host sab.nialls.world
 	handle @sab {
+		abort @not_lan
 		reverse_proxy sabnzbd:8080
 	}
 
 	@prowlarr host prowlarr.nialls.world
 	handle @prowlarr {
+		abort @not_lan
 		reverse_proxy prowlarr:9696
 	}
 
 	@sonarr host sonarr.nialls.world
 	handle @sonarr {
+		abort @not_lan
 		reverse_proxy sonarr:8989
 	}
 
 	@radarr host radarr.nialls.world
 	handle @radarr {
+		abort @not_lan
 		reverse_proxy radarr:7878
 	}
 
 	@dispatcharr host dispatcharr.nialls.world
 	handle @dispatcharr {
+		abort @not_lan
 		reverse_proxy dispatcharr:9191 {
 			flush_interval -1
 		}

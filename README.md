@@ -34,7 +34,7 @@ flowchart TB
 
     subgraph Edge["Networking Stack (stacks/networking)"]
         Pihole["Pi-hole (host net)<br/>DNS + DHCP + Ad-Blocking<br/>*.nialls.world → 192.168.0.6"]
-        CF["cloudflared & cloudflare-ddns<br/>Tunnel & Dynamic DNS"]
+        CF["cloudflared<br/>Cloudflare Tunnel"]
         Caddy["Caddy Reverse Proxy<br/>Wildcard HTTPS via Cloudflare DNS-01"]
     end
 
@@ -110,7 +110,7 @@ All web services sit behind **Caddy** with automatic wildcard TLS (`nialls.world
 | `https://pihole.nialls.world/admin` | **Pi-hole** | `networking` | Network-wide ad blocking, local DNS, and DHCP server |
 | `https://vault.nialls.world` | **Vaultwarden** *(reserved)* | — | Route pre-configured in Caddyfile for a future password manager stack |
 
-*Background infrastructure services (no public web route):* `cloudflared`, `cloudflare-ddns`, `ma-local-audio`, `prometheus`, `node-exporter`, `cadvisor`, `alertmanager`, and `dockerproxy`.
+*Background infrastructure services (no public web route):* `cloudflared`, `ma-local-audio`, `prometheus`, `node-exporter`, `cadvisor`, `alertmanager`, and `dockerproxy`.
 
 ---
 
@@ -124,7 +124,7 @@ All web services sit behind **Caddy** with automatic wildcard TLS (`nialls.world
 │   ├── inventory.ini             # ThinkCentre host definition (192.168.0.6)
 │   └── site.yml                  # Full Debian 13 host provisioning playbook
 ├── stacks/
-│   ├── networking/               # Caddy (custom xcaddy build), Pi-hole, cloudflared, DDNS
+│   ├── networking/               # Caddy (custom xcaddy build), Pi-hole, cloudflared
 │   ├── media/                    # Jellyfin, Seerr, *arr suite, Dispatcharr, Music Assistant
 │   ├── observability/            # Prometheus, Grafana, Node Exporter, cAdvisor, Alertmanager
 │   └── homepage/                 # Homepage dashboard, Everforest CSS, docker-socket-proxy

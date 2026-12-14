@@ -5,6 +5,8 @@
 
   vars:
     homelab_user: niall
+    lan_interface: eno1
+    lan_subnet: 192.168.0.0/24
 
   # --- Server Foundations ---
   tasks:
@@ -56,13 +58,29 @@
         regexp: "^#?precedence ::ffff:0:0/96"
         line: "precedence ::ffff:0:0/96  100"
 
-    # --- Manage Media Mount
+    # --- Manage Media Mount ---
+    - name: Check if 12TB external media drive is currently mounted
+      ansible.builtin.command: mountpoint -q /mnt/media12tb
+      register: media_mount_check
+      changed_when: false
+      failed_when: false
+
+    - name: Ensure unmounted /mnt/media12tb mountpoint is immutable
+      ansible.builtin.file:
+        path: /mnt/media12tb
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+        attributes: "+i"
+      when: media_mount_check.rc != 0
+
     - name: Mount 12TB external media drive
       ansible.posix.mount:
         path: /mnt/media12tb
         src: UUID=512d270b-a318-413e-8c4b-297fe6acb30d
         fstype: ext4
-        opts: defaults,nofail
+        opts: defaults,nofail,noatime,x-systemd.device-timeout=10s
         passno: "2"
         state: mounted
 
@@ -116,6 +134,41 @@
         name: "{{ homelab_user }}"
         groups: docker
         append: true
+
+    - name: Configure Docker daemon log rotation
+      ansible.builtin.copy:
+        dest: /etc/docker/daemon.json
+        content: |
+          {
+            "log-driver": "json-file",
+            "log-opts": {
+              "max-size": "10m",
+              "max-file": "3"
+            }
+          }
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart Docker
+
+    - name: Create systemd drop-in directory for docker.service
+      ansible.builtin.file:
+        path: /etc/systemd/system/docker.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Order Docker startup after /mnt/media12tb mount
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/docker.service.d/wait-for-media.conf
+        content: |
+          [Unit]
+          After=mnt-media12tb.mount
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Reload systemd
 
     # --- Tailscale ---
     - name: Download Tailscale GPG key
@@ -180,15 +233,14 @@
         - /mnt/media12tb/usenet
         - /opt/appdata/music-assistant
 
-    # --- Appdata directories ---
-    - name: Ensure non-root appdata directories are owned by UID 1000
+    # --- Appdata & Secret Permissions ---
+    - name: Ensure non-root appdata directories exist with UID 1000
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
         owner: "1000"
         group: "1000"
-        mode: "0775"
-        recurse: true
+        mode: "0750"
       loop:
         - /opt/appdata/jellyfin/config
         - /opt/appdata/jellyfin/cache
@@ -196,41 +248,117 @@
         - /opt/appdata/prometheus
         - /opt/appdata/alertmanager
         - /opt/appdata/grafana
-        - /opt/appdata/music-assistant
+
+    - name: Find deployed stack secret files
+      ansible.builtin.find:
+        paths: /opt/stacks
+        patterns:
+          - "*.env"
+          - "alertmanager.yml"
+        hidden: true
+        recurse: true
+      register: stack_secret_files
+
+    - name: Restrict deployed stack secret files to 0600
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        mode: "0600"
+      loop: "{{ stack_secret_files.files }}"
+      loop_control:
+        label: "{{ item.path }}"
 
     # --- Firewall (UFW) ---
-    - name: Allow homelab services through UFW
-      ansible.builtin.command: "ufw allow {{ item }}"
-      loop:
-        - "22/tcp"      # SSH
-        - "53"          # Pi-hole DNS (TCP + UDP)
-        - "67/udp"      # Pi-hole DHCP
-        - "80/tcp"      # Caddy HTTP
-        - "443/tcp"     # Caddy HTTPS
-        - "443/udp"     # Caddy HTTP/3 (QUIC)
-        - "41641/udp"   # Tailscale
-        # - "25565/tcp" # Minecraft (uncomment when deploying games stack)
-      changed_when: false
+    - name: Allow Tailscale WireGuard direct connections
+      community.general.ufw:
+        rule: allow
+        port: "41641"
+        proto: udp
+        comment: "Tailscale WireGuard"
 
-    - name: Allow Music Assistant from LAN
-      ansible.builtin.command: "ufw allow from 192.168.0.0/24 to any port {{ item.port }} proto {{ item.proto }}"
+    - name: Allow Pi-hole DHCP on LAN interface (IPv4)
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: "{{ lan_interface }}"
+        from_ip: 0.0.0.0/0
+        port: "67"
+        proto: udp
+        comment: "Pi-hole DHCP (LAN)"
+
+    - name: Rate-limit SSH from LAN
+      community.general.ufw:
+        rule: limit
+        from_ip: "{{ lan_subnet }}"
+        port: "22"
+        proto: tcp
+        comment: "SSH (LAN)"
+
+    - name: Allow homelab services from LAN
+      community.general.ufw:
+        rule: allow
+        from_ip: "{{ lan_subnet }}"
+        port: "{{ item.port }}"
+        proto: "{{ item.proto | default(omit) }}"
+        comment: "{{ item.comment }}"
       loop:
-        - { port: "8095", proto: "tcp" } # Music Assistant Web UI
-        - { port: "8097", proto: "tcp" } # Music Assistant audio stream server
-        - { port: "5353", proto: "udp" } # mDNS / Spotify Connect discovery
-      changed_when: false
+        - { port: "53", comment: "Pi-hole DNS (LAN)" }
+        - { port: "80", proto: "tcp", comment: "Caddy HTTP (LAN)" }
+        - { port: "443", proto: "tcp", comment: "Caddy HTTPS (LAN)" }
+        - { port: "443", proto: "udp", comment: "Caddy HTTP/3 QUIC (LAN)" }
+        - { port: "5353", proto: "udp", comment: "mDNS / Spotify Connect discovery" }
+        - { port: "8095", proto: "tcp", comment: "Music Assistant Web UI (LAN)" }
+        - { port: "8097", proto: "tcp", comment: "Music Assistant audio stream (LAN)" }
+        - { port: "8927:8928", proto: "tcp", comment: "Sendspin / Music Assistant local audio" }
+        - { port: "32768:60999", proto: "tcp", comment: "Spotify Soloist dynamic TCP (LAN)" }
+
+    - name: Rate-limit SSH from Tailscale
+      community.general.ufw:
+        rule: limit
+        direction: in
+        interface: tailscale0
+        port: "22"
+        proto: tcp
+        comment: "SSH (Tailscale)"
+
+    - name: Allow homelab services from Tailscale
+      community.general.ufw:
+        rule: allow
+        direction: in
+        interface: tailscale0
+        port: "{{ item.port }}"
+        proto: "{{ item.proto | default(omit) }}"
+        comment: "{{ item.comment }}"
+      loop:
+        - { port: "53", comment: "Pi-hole DNS (Tailscale)" }
+        - { port: "80", proto: "tcp", comment: "Caddy HTTP (Tailscale)" }
+        - { port: "443", proto: "tcp", comment: "Caddy HTTPS (Tailscale)" }
+        - { port: "443", proto: "udp", comment: "Caddy HTTP/3 QUIC (Tailscale)" }
+        - { port: "8095", proto: "tcp", comment: "Music Assistant Web UI (Tailscale)" }
+        - { port: "8097", proto: "tcp", comment: "Music Assistant audio stream (Tailscale)" }
 
     - name: Allow Docker bridge to reach host-networked services
-      ansible.builtin.command: "ufw allow from 172.16.0.0/12 to any port {{ item.port }} proto {{ item.proto }}"
+      community.general.ufw:
+        rule: allow
+        from_ip: 172.16.0.0/12
+        port: "{{ item.port }}"
+        proto: "{{ item.proto }}"
+        comment: "{{ item.comment }}"
       loop:
-        - { port: "8080", proto: "tcp" } # Pi-hole UI (via Caddy)
-        - { port: "8095", proto: "tcp" } # Music Assistant UI (via Caddy)
-        - { port: "9100", proto: "tcp" } # Node Exporter (scraped by Prometheus)
-      changed_when: false
+        - { port: "8080", proto: "tcp", comment: "Pi-hole UI (via Caddy/Homepage)" }
+        - { port: "8095", proto: "tcp", comment: "Music Assistant UI (via Caddy)" }
+        - { port: "9100", proto: "tcp", comment: "Node Exporter (scraped by Prometheus)" }
+
+    - name: Set UFW default policies
+      community.general.ufw:
+        default: "{{ item.default }}"
+        direction: "{{ item.direction }}"
+      loop:
+        - { default: "deny", direction: "incoming" }
+        - { default: "allow", direction: "outgoing" }
 
     - name: Enable UFW
-      ansible.builtin.command: "ufw --force enable"
-      changed_when: false
+      community.general.ufw:
+        state: enabled
 
   handlers:
     - name: Restart SSH
@@ -240,3 +368,10 @@
     - name: Reload sysctl
       ansible.builtin.command: sysctl --system
       changed_when: false
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+    - name: Restart Docker
+      ansible.builtin.service:
+        name: docker
+        state: restarted
