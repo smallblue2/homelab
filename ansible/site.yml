@@ -267,6 +267,7 @@
         - /mnt/media12tb/torrents
         - /mnt/media12tb/usenet
         - /opt/appdata/music-assistant
+        - /opt/appdata/ma-local-audio
 
     # --- Appdata & Secret Permissions ---
     - name: Ensure non-root appdata directories exist with UID 1000
