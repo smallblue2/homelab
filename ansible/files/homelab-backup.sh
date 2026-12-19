@@ -37,6 +37,9 @@ if [ -d /opt/appdata ]; then
     --exclude '*.sqlite' \
     --exclude '*.sqlite-wal' \
     --exclude '*.sqlite-shm' \
+    --exclude '*.sqlite3' \
+    --exclude '*.sqlite3-wal' \
+    --exclude '*.sqlite3-shm' \
     --exclude '*.log' \
     --exclude '*.log.*' \
     /opt/appdata/ "${STAGE}/opt/appdata/"
@@ -54,7 +57,7 @@ if [ -d /opt/appdata ]; then
        -o -path '/opt/appdata/music-assistant/.cache' \
        -o -path '/opt/appdata/prometheus' \
        -o -path '/opt/appdata/plex' \) -prune \
-    -o -type f \( -name '*.db' -o -name '*.sqlite' \) -print0)
+    -o -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -print0)
 fi
 
 tar -czf "${TMP_ARCHIVE}" -C "${STAGE}" opt

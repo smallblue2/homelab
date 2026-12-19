@@ -133,3 +133,11 @@
         # widget:
         #   type: caddy
         #   url: http://caddy:2019
+
+- Security:
+    - Vaultwarden:
+        icon: vaultwarden.png
+        href: https://vault.nialls.world
+        description: Password manager
+        server: thinkcentre
+        container: vaultwarden

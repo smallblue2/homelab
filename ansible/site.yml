@@ -284,6 +284,7 @@
         - /opt/appdata/prometheus
         - /opt/appdata/alertmanager
         - /opt/appdata/grafana
+        - /opt/appdata/vaultwarden
 
     - name: Find deployed stack secret files
       ansible.builtin.find:

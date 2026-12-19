@@ -90,7 +90,7 @@ Caddy is built via a custom [`stacks/networking/Dockerfile`](../stacks/networkin
 
 ### 3. Docker Networks & Host-Networked Exceptions
 
-- **`proxy` (external bridge)**: Created by `stacks/networking` and joined as `external: true` by `media`, `grafana` (in `observability`), and `homepage`. Containers talk over Docker's internal DNS by service name (e.g., `jellyfin:8096`, `grafana:3000`) with **no host ports published** except Caddy's `80`/`443`.
+- **`proxy` (external bridge)**: Created by `stacks/networking` and joined as `external: true` by `media`, `grafana` (in `observability`), `homepage`, and `vaultwarden`. Containers talk over Docker's internal DNS by service name (e.g., `jellyfin:8096`, `grafana:3000`, `vaultwarden:8080`) with **no host ports published** except Caddy's `80`/`443`.
 - **`monitoring` (external bridge)**: Created by `stacks/observability` to isolate `prometheus`, `cadvisor`, `alertmanager`, and `grafana` from media/download containers on `proxy`. Joined as `external: true` by `homepage` for its Prometheus/Alertmanager dashboard widgets.
 - **`socket-proxy` (internal bridge)**: Private network inside `stacks/homepage` isolating `homepage` from the raw Docker socket via a read-only `docker-socket-proxy`.
 - **`network_mode: host` containers** (only used where protocol or host visibility requires it):
@@ -135,7 +135,7 @@ Managed declaratively via `community.general.ufw` in [`ansible/site.yml`](../ans
 
 - **No password SSH or root SSH**: Key-based auth only, enforced by Ansible.
 - **Minimal published ports**: Application containers (`jellyfin`, `*arr`, `grafana`, `prometheus`, `homepage`, etc.) bind no host ports—only Caddy exposes HTTP/HTTPS.
-- **Non-root containers**: `jellyfin`, `seerr`, `prometheus`, `alertmanager`, `grafana`, `homepage`, and all LinuxServer `*arr` containers run as UID/GID `1000`.
+- **Non-root containers**: `jellyfin`, `seerr`, `prometheus`, `alertmanager`, `grafana`, `homepage`, `vaultwarden`, and all LinuxServer `*arr` containers run as UID/GID `1000`.
 - **Docker socket isolation**: `homepage` never mounts `/var/run/docker.sock`; it queries `docker-socket-proxy` (`CONTAINERS=1`, `POST=0`) over an `internal: true` Docker network.
 - **LAN/Tailscale-only reverse proxy**: Caddy aborts requests from non-private, non-Tailscale IPs (`@not_lan`) on every handler.
 - **Secrets hygiene**: `.gitignore` blocks all `*.env` files, `stacks/observability/.gitignore` excludes `alertmanager.yml`, and Ansible enforces `0600` permissions on deployed secret files.

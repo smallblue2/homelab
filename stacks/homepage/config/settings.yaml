@@ -24,3 +24,6 @@ layout:
   Networking:
     style: row
     columns: 2
+  Security:
+    style: row
+    columns: 3

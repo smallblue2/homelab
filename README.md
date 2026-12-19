@@ -16,6 +16,7 @@ Sitting quietly in the living room is a tiny ex-office desktop computer plugged 
 - **Wireless Living Room Speakers (`Music Assistant`)** — The speakers next to the server used to need a phone plugged in with an AUX cable. Now the server shows up directly inside the Spotify app as **Living Room Speakers**, so you can tap and stream wirelessly from anywhere in the house.
 - **Whole-Home Ad Blocking & Clean Addresses (`Pi-hole` + `Caddy`)** — Acts as the home's phonebook (DNS) and traffic cop. It blocks ads and trackers across every device on the Wi-Fi automatically and lets every app live at a clean, padlock-secured address like `jellyfin.nialls.world` instead of cryptic IP numbers.
 - **Custom Home Dashboard (`Homepage`)** — Opening `nialls.world` brings up a calm, forest-themed launchpad showing all services, whether they're online, what's currently playing, and how hard the server is working.
+- **Private Password Manager (`Vaultwarden`)** — Self-hosted, Bitwarden-compatible vault at `vault.nialls.world` keeping logins and 2FA codes encrypted locally instead of in a third-party cloud.
 - **24/7 Health Monitoring & Discord Alerts (`Prometheus` + `Grafana` + `Alertmanager`)** — Keeps an eye on temperature, memory, CPU, disk space, and live video transcoding. If the 12 TB drive disconnects, runs low on space, or the computer runs hot, it automatically sends a message to Discord.
 - **Safe Remote Access (`Tailscale` + `Cloudflare Tunnel`)** — Lets devices reach the home network and services securely from anywhere in the world without exposing the whole home network to the public internet.
 
@@ -23,7 +24,7 @@ Sitting quietly in the living room is a tiny ex-office desktop computer plugged 
 
 ## Architecture Overview
 
-Every service runs in an isolated Docker container organised into four Compose stacks under [`stacks/`](stacks/), on a host provisioned repeatably with Ansible ([`ansible/site.yml`](ansible/site.yml)).
+Every service runs in an isolated Docker container organised into five Compose stacks under [`stacks/`](stacks/), on a host provisioned repeatably with Ansible ([`ansible/site.yml`](ansible/site.yml)).
 
 ```mermaid
 flowchart TB
@@ -58,6 +59,10 @@ flowchart TB
         DSP["docker-socket-proxy (RO)"]
     end
 
+    subgraph Vault["Vaultwarden Stack (stacks/vaultwarden)"]
+        VW["Vaultwarden<br/>(Bitwarden-Compatible Vault)"]
+    end
+
     subgraph HW["ThinkCentre Host (Debian 13 · 192.168.0.6)"]
         Disk["/mnt/media12tb (12 TB ext4)"]
         Tmpfs["/mnt/jellyfin-transcodes (8 GB RAM)"]
@@ -76,6 +81,7 @@ flowchart TB
     Caddy -->|"proxy network"| Arr
     Caddy -->|"proxy network"| Dispatcharr
     Caddy -->|"proxy network"| Grafana
+    Caddy -->|"proxy network"| VW
     Caddy -->|"host:8080"| Pihole
     Caddy -->|"host:8095"| MA
 
@@ -108,7 +114,7 @@ All web services sit behind **Caddy** with automatic wildcard TLS (`nialls.world
 | `https://dispatcharr.nialls.world` | **Dispatcharr** | `media` | IPTV stream management and proxy (with hardware acceleration) |
 | `https://grafana.nialls.world` | **Grafana** | `observability` | System, container, and live media transcoding dashboards |
 | `https://pihole.nialls.world/admin` | **Pi-hole** | `networking` | Network-wide ad blocking, local DNS, and DHCP server |
-| `https://vault.nialls.world` | **Vaultwarden** *(reserved)* | — | Route pre-configured in Caddyfile for a future password manager stack |
+| `https://vault.nialls.world` | **Vaultwarden** | `vaultwarden` | Self-hosted Bitwarden-compatible password manager (with `/admin` UI) |
 
 *Background infrastructure services (no public web route):* `cloudflared`, `ma-local-audio`, `prometheus`, `node-exporter`, `cadvisor`, `alertmanager`, and `dockerproxy`.
 
@@ -128,7 +134,8 @@ All web services sit behind **Caddy** with automatic wildcard TLS (`nialls.world
 │   ├── networking/               # Caddy (custom xcaddy build), Pi-hole, cloudflared
 │   ├── media/                    # Jellyfin, Seerr, *arr suite, Dispatcharr, Music Assistant
 │   ├── observability/            # Prometheus, Grafana, Node Exporter, cAdvisor, Alertmanager
-│   └── homepage/                 # Homepage dashboard, Everforest CSS, docker-socket-proxy
+│   ├── homepage/                 # Homepage dashboard, Everforest CSS, docker-socket-proxy
+│   └── vaultwarden/              # Vaultwarden password manager (SQLite + /admin UI)
 └── docs/
     ├── architecture.md           # Host provisioning, storage, networking, firewall & security
     ├── stacks.md                 # Stack-by-stack config, volumes, alerts & required secrets
@@ -150,6 +157,7 @@ make deploy-network
 make deploy-media
 make deploy-observability
 make deploy-homepage
+make deploy-vaultwarden
 ```
 
 Then on the ThinkCentre host, apply changes for the updated stack:

@@ -47,7 +47,7 @@ nialls.world, *.nialls.world {
 	@vault host vault.nialls.world
 	handle @vault {
 		abort @not_lan
-		reverse_proxy vaultwarden:80
+		reverse_proxy vaultwarden:8080
 	}
 
 	@sab host sab.nialls.world

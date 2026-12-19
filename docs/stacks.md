@@ -1,6 +1,6 @@
 # Docker Stacks & Configuration Guide
 
-All services are split into four Compose stacks under [`stacks/`](../stacks/). Deploy `networking` first (creates `proxy`) and `observability` before `homepage` (creates `monitoring`).
+All services are split into five Compose stacks under [`stacks/`](../stacks/). Deploy `networking` first (creates `proxy`) and `observability` before `homepage` (creates `monitoring`).
 
 ---
 
@@ -102,7 +102,18 @@ Files: [`docker-compose.yml`](../stacks/homepage/docker-compose.yml), [`config/`
     - *Media*: Jellyfin (now playing + library counts), Seerr, Sonarr, Radarr, Prowlarr, SABnzbd.
     - *Observability*: Grafana, Prometheus (scrape targets up/down), Alertmanager (PromQL queries for firing alert count and max CPU temp).
     - *Networking*: Pi-hole (v6 API via `http://192.168.0.6:8080`), Caddy.
+    - *Security*: Vaultwarden.
 - **`dockerproxy`** (`ghcr.io/tecnativa/docker-socket-proxy:latest`): Mounts `/var/run/docker.sock:ro` and allows read-only container inspection (`CONTAINERS=1`, `POST=0`) over the `internal: true` `socket-proxy` network (referenced in [`docker.yaml`](../stacks/homepage/config/docker.yaml)).
+
+---
+
+## 5. Vaultwarden Stack (`stacks/vaultwarden/`)
+
+Files: [`docker-compose.yml`](../stacks/vaultwarden/docker-compose.yml), [`.env.example`](../stacks/vaultwarden/.env.example).
+
+| Container | Image | Key Volumes / Settings | Role & Notes |
+| --- | --- | --- | --- |
+| `vaultwarden` | `vaultwarden/server:latest` | `/opt/appdata/vaultwarden:/data`, `user: 1000:1000`, `ROCKET_PORT=8080`, `no-new-privileges:true` | Self-hosted Bitwarden-compatible password manager served at `vault.nialls.world` via Caddy (LAN & Tailscale only). `SIGNUPS_ALLOWED=false`, `SHOW_PASSWORD_HINT=false`, and `/admin` UI enabled via Argon2id `ADMIN_TOKEN` in `.env`. SQLite database (`db.sqlite3`) is hot-backed up nightly by `homelab-backup.sh`. |
 
 ---
 
@@ -132,3 +143,9 @@ HOMEPAGE_VAR_PIHOLE_KEY=<Pi-hole v6 password/API key>
 
 ### `stacks/observability/alertmanager.yml`
 Copy [`stacks/observability/alertmanager.yml.example`](../stacks/observability/alertmanager.yml.example) to `stacks/observability/alertmanager.yml` and fill in your two Discord webhook URLs (includes `inhibit_rules` so `severe` disk alerts suppress `warning` alerts in the same `alert_group`).
+
+### `stacks/vaultwarden/.env`
+Copy [`stacks/vaultwarden/.env.example`](../stacks/vaultwarden/.env.example) to `stacks/vaultwarden/.env` and set an Argon2id PHC hash generated with `docker run --rm -it vaultwarden/server:latest /vaultwarden hash` (keep single quotes so Docker Compose preserves literal `$` signs):
+```env
+ADMIN_TOKEN='$argon2id$v=19$m=65540,t=3,p=4$<salt>$<hash>'
+```

@@ -1,4 +1,4 @@
-.PHONY: ansible-playbook deploy-network deploy-media deploy-observability deploy-homepage
+.PHONY: ansible-playbook deploy-network deploy-media deploy-observability deploy-homepage deploy-vaultwarden
 
 ansible-playbook:
 	cd ansible && ansible-playbook site.yml -K
@@ -14,3 +14,6 @@ deploy-observability:
 
 deploy-homepage:
 	rsync -av ./stacks/homepage/ think:/opt/stacks/homepage/
+
+deploy-vaultwarden:
+	rsync -av ./stacks/vaultwarden/ think:/opt/stacks/vaultwarden/
